@@ -42,15 +42,18 @@ def load_font(bold, size):
         "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
     ]
     for path in candidates:
-        if os.path.exists(path):
-            try:
+        try:
+            if os.path.exists(path):
                 return ImageFont.truetype(path, size)
-            except Exception:
-                continue
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
+        except Exception:
+            continue
+    for attempt in (lambda: ImageFont.load_default(size=size),
+                    lambda: ImageFont.load_default()):
+        try:
+            return attempt()
+        except Exception:
+            continue
+    return None  # ImageDraw.text() without a font uses Pillow's built-in default
 
 
 def wrap(draw, text, font, max_width):
@@ -119,7 +122,10 @@ def main():
            font=footer_font, fill="#0F2A44")
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    img.save(OUT, format="PNG", optimize=True)
+    try:
+        img.save(OUT, format="PNG", optimize=True)
+    except Exception:
+        img.save(OUT, format="PNG")
 
 
 if __name__ == "__main__":
